@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QGridLayout, QMainWindow, QLabel, QLineEdit, \
     QComboBox, QWidget, QPushButton, QTableWidget, QTableWidgetItem, QDialog, QVBoxLayout, \
-    QToolBar, QStatusBar
+    QToolBar, QStatusBar, QMessageBox
 
 from PyQt6.QtGui import QAction, QIcon
 import sqlite3
@@ -140,9 +140,9 @@ class EditDialog(QDialog):
         self.setLayout(edit_layout)
 
     def update_student(self):
-        name = self.student_name.text()
-        course = self.course_name.itemText(self.course_name.currentIndex())
-        mobile = self.mobile_num.text()
+        # name = self.student_name.text()
+        # course = self.course_name.itemText(self.course_name.currentIndex())
+        # mobile = self.mobile_num.text()
         connection = sqlite3.connect("database.db")
         cursor = connection.cursor()
         cursor.execute("UPDATE students SET name = ?, course = ?, mobile = ? WHERE id = ?",
@@ -160,7 +160,41 @@ class EditDialog(QDialog):
 class DeleteDialog(QDialog):
     def __init__(self):
         super().__init__()
-        pass
+        self.setWindowTitle("Delete Student Data")
+
+        delete_layout = QGridLayout()
+        confirmation = QLabel("Are you sure you want to delete?")
+        yes = QPushButton("yes")
+        no = QPushButton("No")
+
+        delete_layout.addWidget(confirmation, 0, 0, 1, 2)
+        delete_layout.addWidget(yes, 1, 0)
+        delete_layout.addWidget(no, 1, 1)
+
+        self.setLayout(delete_layout)
+
+        yes.clicked.connect(self.delete_student)
+
+    def delete_student(self):
+        # Get index and student id from selected row
+        index = main_window.table.currentRow()
+        student_id = main_window.table.item(index, 0).text()
+
+        connection = sqlite3.connect("database.db")
+        cursor = connection.cursor()
+        cursor.execute("DELETE FROM students WHERE id = ?", (student_id,))
+        connection.commit()
+        cursor.close()
+        connection.close()
+        # Refresh the table
+        main_window.load_data()
+
+        self.close()
+
+        confirmation_widget = QMessageBox()
+        confirmation_widget.setWindowTitle("Success")
+        confirmation_widget.setText("The record was deleted successfully")
+        confirmation_widget.exec()
 
 
 class InsertDialog(QDialog):
